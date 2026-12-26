@@ -26,7 +26,7 @@ test_that("results equal those of the code of the article", {
 test_that("the C-reactive protein example gives the published results", {
   skip_on_cran()
   skip_if(Sys.getenv("CUTOFFBIAS_SLOW") != "yes", "Set CUTOFFBIAS_SLOW=yes to run")
-  fit <- correct_cutoff(tp, fp, fn, tn, selected, study = study, data = crp, seed = 8300, cores = 4)
+  fit <- correct_cutoff(tp, fp, fn, tn, selected, study = study, data = crp, seed = 8300, cores = 2)
   expect_equal(round(100 * unlist(fit$estimates[1, 3:5]), 1), c(59.6, 54.0, 65.1), ignore_attr = TRUE)
   expect_equal(round(100 * unlist(fit$estimates[2, 3:5]), 1), c(66.4, 62.1, 70.7), ignore_attr = TRUE)
   expect_lt(check_rule(fit, seed = 8350)$probability[5], 0.001)
