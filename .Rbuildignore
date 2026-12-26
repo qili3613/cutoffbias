@@ -1,0 +1,11 @@
+^LICENSE\.md$
+^data-raw$
+^README\.md$
+^\.git$
+^CITATION\.cff$
+^\.github$
+^.*\.Rproj$
+^\.Rproj\.user$
+^doc$
+^Meta$
+^CONTRIBUTING\.md$

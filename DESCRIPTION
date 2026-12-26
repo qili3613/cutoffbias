@@ -1,0 +1,26 @@
+Package: cutoffbias
+Title: Correct Pooled Diagnostic Accuracy for Cutoffs Selected in the Study Data
+Version: 0.1.0
+Authors@R: 
+    person("Qingbin", "Li", email = "qingbin.li@sydney.edu.au", role = c("aut", "cre", "cph"),
+           comment = c(ORCID = "0009-0003-7882-1319"))
+Description: Studies of diagnostic tests often report sensitivity and
+    specificity at the cutoff that performed best in their own data. Their sum
+    is then too high on average, and a meta-analysis inherits the error. This
+    package corrects the pooled sensitivity and specificity from the published
+    2 by 2 tables, the scale of the score, the selection rule and the list of
+    studies that selected their cutoff. The expected error is simulated for each
+    study size under a normal working model and is subtracted at the pooled
+    accuracy. An approximate model-based confidence interval, a large sample
+    formula for the size of the error, and a check of the stated selection rule
+    are included.
+License: MIT + file LICENSE
+URL: https://github.com/qili3613/cutoffbias
+BugReports: https://github.com/qili3613/cutoffbias/issues
+Encoding: UTF-8
+LazyData: true
+Depends: R (>= 4.1.0)
+Imports: graphics, parallel, stats
+Suggests: knitr, rmarkdown, testthat (>= 3.1.5)
+VignetteBuilder: knitr
+Config/testthat/edition: 3

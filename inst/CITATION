@@ -1,0 +1,8 @@
+bibentry(
+  bibtype = "Manual",
+  title = "cutoffbias: Correct Pooled Diagnostic Accuracy for Cutoffs Selected in the Study Data",
+  author = person("Qingbin", "Li"),
+  year = "2026",
+  note = paste("R package version", meta$Version),
+  url = "https://github.com/qili3613/cutoffbias"
+)

@@ -1,0 +1,102 @@
+---
+title: "Correcting a meta-analysis for selected cutoffs"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Correcting a meta-analysis for selected cutoffs}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "", fig.width = 5.5, fig.height = 5, fig.align = "center")
+options(width = 100)
+```
+
+## The problem
+
+A study that takes the cutoff with the largest sum of sensitivity and specificity in its own data reports a sum that is too high on average. Pooling many such studies narrows the interval but keeps the error. In a large study with a continuous score, sensitivity carries a share of the error equal to the proportion of people without the disease, so sensitivity suffers most when few people have the disease.
+
+```{r}
+library(cutoffbias)
+expected_optimism(n1 = c(10, 50, 100), n0 = c(90, 450, 900), d = 1.6)
+```
+
+The values are proportions, so 0.05 is 5 percentage points. The formula is for large studies with a continuous score, and it is too high in small ones. It fails for a test that hardly separates the groups. The correction below uses simulation at the actual study sizes instead.
+
+## What is needed
+
+1. The four counts of each published table.
+2. The scale of the score. For a discrete score this includes its range and the typical mean and standard deviation without the disease.
+3. Which studies selected their cutoff in their own data.
+4. The rule that they used.
+
+## An example
+
+The data set `crp` holds 17 published tables of C-reactive protein for chorioamnionitis. Eight studies selected their cutoff.
+
+```{r}
+head(crp)
+```
+
+This guide uses few simulated studies to run quickly. Leave out `draws` in a real analysis, and use `cores` to save time.
+
+```{r}
+fit <- correct_cutoff(tp, fp, fn, tn, selected,
+  rule = "youden", scale = continuous_scale(),
+  study = study, data = crp, draws = 500
+)
+fit
+```
+
+With the default number of draws and `seed = 8300` the result is the one in the article, a sensitivity of 59.6% (54.0% to 65.1%) and a specificity of 66.4% (62.1% to 70.7%).
+
+The target is the average accuracy in new patients at the cutoffs that these studies used. Both intervals are approximate. The model-based interval describes these studies. The t interval also contains the differences between studies, and is often too wide for this target.
+
+```{r, fig.alt = "Sensitivity against 100 minus specificity for each study. Lines join the reported to the corrected values, which are lower in both measures for the studies that selected their cutoff."}
+plot(fit)
+```
+
+## Check the rule
+
+The rule is often not stated clearly. `check_rule()` says whether each table can come from the stated rule, and gives the share of simulated studies with a Youden index as low as the one reported.
+
+```{r}
+check_rule(fit, draws = 1000)
+```
+
+The study Torbe 2007 has a sum of sensitivity and specificity close to one, which is very unlikely after a search for the largest sum. It is still possible, as `possible` shows. The study may not have used the rule, or the test may have been weaker there. This is a reason to read the study again, and not to change its label without one.
+
+## Repeat the analysis under other assumptions
+
+A wrong rule or a wrong list of studies can leave an error or add one. Repeat the analysis under each plausible choice and report all of the results.
+
+```{r}
+choices <- list(
+  "Youden rule" = fit,
+  "Nearest the corner" = update(fit, rule = "corner"),
+  "Torbe 2007 as preset" = update(fit, selected = selected & study != "Torbe 2007")
+)
+t(sapply(choices, function(f) round(100 * coef(f), 1)))
+```
+
+## A discrete score
+
+For a questionnaire scored from 0 to 27, describe the scale with `discrete_scale()`. The rule can differ between studies.
+
+```{r}
+correct_cutoff(
+  tp = c(18, 25, 40, 31), fp = c(20, 15, 60, 44), fn = c(4, 7, 9, 3), tn = c(80, 95, 240, 156),
+  selected = c(TRUE, TRUE, FALSE, TRUE),
+  rule = c("youden", "corner", "youden", "sensitivity"),
+  scale = discrete_scale(0, 27, mean = 5, sd = 4), draws = 2000
+)
+```
+
+## Limits
+
+- The working model has normal scores with equal spread. When the peak of the Youden index was much flatter or sharper than in this model, an error of up to about two percentage points stayed in simulations.
+- With a limit on sensitivity and a score with few possible values, the correction can have more than one solution. The function then stops and says so.
+- A wrong scale or a wrong rule can leave a similar error.
+- The intervals are approximate and assume that the working model and the rule are right. With few people, or an accuracy near 0 or 100%, they can be far too narrow. The help page of `correct_cutoff()` gives an example with a coverage of 65%.
+- Bias can stay when accuracy is related to study size, even if the model is right.
+- Selective reporting of cutoffs and poor study design are not addressed.
